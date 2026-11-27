@@ -14,7 +14,7 @@ async function main() {
   const app = express();
   app.use(
     cors({
-      origin: env.CORS_ORIGIN,
+      origin: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
       allowedHeaders: ["Content-Type", "Authorization"],
     }),
