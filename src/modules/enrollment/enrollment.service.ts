@@ -110,14 +110,23 @@ export class EnrollmentService {
     return application;
   }
 
-  listPendingApplications(page: number): Promise<EnrollmentApplicationEntity[]> {
-    return AppDataSource.getRepository(EnrollmentApplicationEntity).find({
-      where: { status: EnrollmentApplicationStatus.PENDING },
+  listApplications(
+    status: EnrollmentApplicationStatus | undefined,
+    page: number,
+    pageSize: number,
+  ): Promise<{
+    applications: EnrollmentApplicationEntity[];
+    total: number;
+  }> {
+    return AppDataSource.getRepository(EnrollmentApplicationEntity)
+      .findAndCount({
+      where: status ? { status } : {},
       relations: { department: true, courses: true },
       order: { createdAt: "ASC" },
-      take: 100,
-      skip: (page - 1) * 100,
-    });
+      take: pageSize,
+      skip: (page - 1) * pageSize,
+    })
+      .then(([applications, total]) => ({ applications, total }));
   }
 
   async approveApplication(

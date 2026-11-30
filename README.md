@@ -151,8 +151,11 @@ departments. `GET /api/courses` lists all courses; pass `departmentId` to
 filter for enrollment. Admins can update department assignments on existing
 courses with `PATCH /api/courses/{courseId}/departments`.
 
-Admins can review pending applications through
-`GET /api/enrollments/admin/pending`. Approve or reject one with
+Admins can review applications through
+`GET /api/enrollments/admin/applications`. Filter them with
+`?status=pending`, `?status=approved`, or `?status=rejected`, and paginate
+with `?page=1&pageSize=100`. Status is optional; omitting it returns all
+statuses. Approve or reject one with
 `POST /api/enrollments/admin/{applicationId}/approve` or
 `POST /api/enrollments/admin/{applicationId}/reject`. On approval, the API
 creates/promotes the user to `student`, assigns a student ID, and creates the

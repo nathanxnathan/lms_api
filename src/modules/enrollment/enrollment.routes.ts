@@ -8,10 +8,10 @@ const enrollmentController = new EnrollmentController();
 router.post("/", enrollmentController.createApplication);
 router.get("/status/:trackingNumber", enrollmentController.getStatus);
 router.get(
-  "/admin/pending",
+  "/admin/applications",
   authenticate,
   requireAdmin,
-  enrollmentController.listPending,
+  enrollmentController.listApplications,
 );
 router.post(
   "/admin/:applicationId/approve",

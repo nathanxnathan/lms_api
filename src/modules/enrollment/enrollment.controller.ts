@@ -10,6 +10,7 @@ import {
   EnrollmentService,
   EnrollmentWorkflowError,
 } from "./enrollment.service";
+import { EnrollmentApplicationStatus } from "./enrollment-application.entity";
 
 const applicationIdSchema = Joi.string().guid({ version: "uuidv4" });
 
@@ -83,21 +84,40 @@ export class EnrollmentController {
     }
   };
 
-  listPending = async (req: Request, res: Response, next: NextFunction) => {
+  listApplications = async (req: Request, res: Response, next: NextFunction) => {
     const query = Joi.object({
       page: Joi.number().integer().min(1).default(1),
+      pageSize: Joi.number().integer().min(1).max(100).default(100),
+      status: Joi.string()
+        .valid(
+          EnrollmentApplicationStatus.PENDING,
+          EnrollmentApplicationStatus.APPROVED,
+          EnrollmentApplicationStatus.REJECTED,
+        )
+        .optional(),
     })
       .unknown(false)
       .validate(req.query);
     if (query.error) {
-      res.status(400).json({ message: "Invalid page query parameter" });
+      res.status(400).json({
+        message: "Invalid status or pagination query parameter",
+      });
       return;
     }
 
     try {
       const page = Number(query.value.page);
-      const applications =
-        await this.enrollmentService.listPendingApplications(page);
+      const pageSize = Number(query.value.pageSize);
+      const status = query.value.status as
+        | EnrollmentApplicationStatus
+        | undefined;
+      const { applications, total } =
+        await this.enrollmentService.listApplications(
+          status,
+          page,
+          pageSize,
+        );
+      const totalPages = Math.ceil(total / pageSize);
       res.status(200).json({
         data: applications.map((application) => ({
           id: application.id,
@@ -118,8 +138,14 @@ export class EnrollmentController {
             code: course.code,
           })),
         })),
-        page,
-        pageSize: 100,
+        pagination: {
+          page,
+          pageSize,
+          total,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1,
+        },
       });
     } catch (error) {
       next(error);
