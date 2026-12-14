@@ -12,16 +12,16 @@ applications with administrator approval.
 
 ## Technology
 
-| Area | Technology |
-| --- | --- |
-| Runtime | Node.js 24 |
-| Language | TypeScript |
-| HTTP framework | Express 5 |
-| Database | PostgreSQL |
-| ORM and migrations | TypeORM |
-| Password hashing | bcryptjs |
-| Environment validation | Joi |
-| Package manager | pnpm |
+| Area                   | Technology |
+| ---------------------- | ---------- |
+| Runtime                | Node.js 24 |
+| Language               | TypeScript |
+| HTTP framework         | Express 5  |
+| Database               | PostgreSQL |
+| ORM and migrations     | TypeORM    |
+| Password hashing       | bcryptjs   |
+| Environment validation | Joi        |
+| Package manager        | pnpm       |
 
 ## Prerequisites
 
@@ -229,3 +229,91 @@ been set up.
   architectural responsibilities.
 - [PROGRESS.md](./PROGRESS.md) tracks dated development progress and upcoming
   work.
+
+## System design
+
+# requirement
+
+- functional requirement
+  -user can post and upload (student and teacher)
+  -user can enroll (student only)
+  - Applicant submits form (email, first name, last name, department, course) without logging in
+  - Applicant receives a tracking number and can check status with it
+  - admin
+    --(create,delete)for department and course
+    --views pending applications, approves or rejects (with optional reason)
+    -On approval, system creates a student account with a temporary password
+    -First login forces a password change
+- non-functional requirement
+  note: idont have idea here right now but this is what i see for the
+  -consistency vs availabity
+  -scalability, read/write ratio
+  -durability
+  -fault tolerance
+  -environment constrain
+  -latency
+  -security
+  -compliance
+  --
+- Consistency: the approval step must be atomic (status change + account creation succeed together or not at all)
+- Security: the endpoint is public, so it needs rate limiting, CAPTCHA, input validation. Temporary passwords must be random, expiring, and hashed in the DB
+- Scale: low volume overall, with a spike at the start of the enrollment period
+- Reliability: if the email fails to send, approval shouldn't be lost
+
+## core entities
+
+- user
+- admin
+- enrollment
+- assignment
+- material
+- announcement
+- quiz
+- activities
+- department
+- course
+
+## API
+
+- sample protocol(websocket,rest,grpc)
+
+# protocol
+
+- REST
+
+# endpoint
+
+```
+POST  /v1/enrollment-applications
+      { email, firstName, lastName, departmentId, courseId }
+      → 201 { trackingNumber }
+
+GET   /v1/enrollment-applications/{trackingNumber}
+      → { status, rejectReason? }       (public, so return minimal info)
+
+GET   /v1/admin/enrollment-applications?status=PENDING&cursor=...
+POST  /v1/admin/enrollment-applications/{id}/approve    (admin only)
+POST  /v1/admin/enrollment-applications/{id}/reject     { reason }
+
+POST  /v1/auth/login
+POST  /v1/auth/change-password
+```
+
+## High level Design
+
+- for enrollment
+- my sample diagram
+  ![alt text](image.png)
+- claude correct sample diagram
+  ![alt text](image-1.png)
+
+## Deep dives
+
+- this is the limitation
+- hundreds of students scrolling to the list of material/assignment in a specific course.
+  - posible solution is to add a cache or something
+- double enrollment application(this should have a constraint on email)
+- tracking number (ENR-\*\*\*\*) this will show enrollment tag for application
+- temporay password creation
+- approval atomicity(this will prevent 2 same enrollment if the admin double click)
+- admin route should have role authorization
